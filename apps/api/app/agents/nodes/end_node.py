@@ -1,0 +1,11 @@
+from app.agents.base_agent import BaseAgent
+from app.agents.schemas.agent_schema import AgentMetadata
+from app.agents.state.project_state import ProjectState
+
+class EndAgent(BaseAgent):
+    def get_metadata(self) -> AgentMetadata:
+        return AgentMetadata(name="end_node", description="Finalizes the workflow.")
+
+    async def execute(self, state: ProjectState) -> ProjectState:
+        self.logger.info("Workflow Completed.")
+        return state

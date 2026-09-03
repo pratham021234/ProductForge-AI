@@ -1,0 +1,10 @@
+name: Test Suite
+on:
+  push:
+    branches: [ main, develop ]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: echo "Test Suite"

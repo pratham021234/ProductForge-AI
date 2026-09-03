@@ -1,0 +1,6 @@
+industry,market_size,competition_score,pricing_model,team_size,funding,success_label
+FinTech,50000000,85,SaaS Subscription,15,2000000,1
+HealthTech,30000000,60,Freemium,8,500000,0
+Education,10000000,40,One-Time,5,100000,1
+,,110,Unknown,-5,-1000,2
+Finance,20000000,75,Subscription,12,1500000,1
