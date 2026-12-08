@@ -1,4 +1,4 @@
-﻿from uuid import UUID
+from uuid import UUID
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +20,7 @@ async def verify_project_access(db: AsyncSession, project_id: UUID, user_id: UUI
         
     membership = await membership_repo.get_by_user_and_org(db, user_id=user_id, organization_id=project.organization_id)
     if not membership:
-        raise HTTPException(status_code=403, detail="Not a member of the project's organization")
+        raise HTTPException(status_code=404, detail="Project not found")
         
     if require_admin and membership.role not in ["owner", "admin"]:
         # Members can only edit their own projects

@@ -1,4 +1,4 @@
-﻿from typing import Optional, List
+from typing import Optional, List
 from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
@@ -21,5 +21,14 @@ class RepositoryMembership(CRUDBase[Membership]):
             .filter(Membership.user_id == user_id)
         )
         return result.scalars().all()
+
+    async def get_multi_by_organization_with_users(self, db: AsyncSession, *, organization_id: UUID) -> List[Membership]:
+        result = await db.execute(
+            select(Membership)
+            .options(joinedload(Membership.user))
+            .filter(Membership.organization_id == organization_id)
+            .order_by(Membership.joined_at.asc())
+        )
+        return list(result.scalars().all())
 
 membership_repo = RepositoryMembership(Membership)

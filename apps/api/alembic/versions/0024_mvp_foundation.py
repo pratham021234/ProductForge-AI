@@ -57,10 +57,11 @@ def upgrade() -> None:
     op.create_index(op.f('ix_feature_groups_id'), 'feature_groups', ['id'], unique=False)
     op.create_index(op.f('ix_feature_groups_mvp_plan_id'), 'feature_groups', ['mvp_plan_id'], unique=False)
 
-    # features
+    # mvp_features (canonical table name matching app/modules/mvp/models.py, avoiding collision with 0012 features)
     op.create_table(
-        'features',
+        'mvp_features',
         sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('group_id', postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column('mvp_plan_id', postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column('feature_group_id', postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column('title', sa.String(length=255), nullable=False),
@@ -71,16 +72,18 @@ def upgrade() -> None:
         sa.Column('display_order', sa.Integer(), nullable=False, server_default='0'),
         sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
         sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+        sa.ForeignKeyConstraint(['group_id'], ['feature_groups.id'], ondelete='CASCADE'),
         sa.ForeignKeyConstraint(['feature_group_id'], ['feature_groups.id'], ondelete='CASCADE'),
         sa.ForeignKeyConstraint(['mvp_plan_id'], ['mvp_plans.id'], ondelete='CASCADE'),
         sa.PrimaryKeyConstraint('id')
     )
-    op.create_index(op.f('ix_features_feature_group_id'), 'features', ['feature_group_id'], unique=False)
-    op.create_index(op.f('ix_features_id'), 'features', ['id'], unique=False)
-    op.create_index(op.f('ix_features_mvp_plan_id'), 'features', ['mvp_plan_id'], unique=False)
+    op.create_index(op.f('ix_mvp_features_feature_group_id'), 'mvp_features', ['feature_group_id'], unique=False)
+    op.create_index(op.f('ix_mvp_features_group_id'), 'mvp_features', ['group_id'], unique=False)
+    op.create_index(op.f('ix_mvp_features_id'), 'mvp_features', ['id'], unique=False)
+    op.create_index(op.f('ix_mvp_features_mvp_plan_id'), 'mvp_features', ['mvp_plan_id'], unique=False)
 
 
 def downgrade() -> None:
-    op.drop_table('features')
+    op.drop_table('mvp_features')
     op.drop_table('feature_groups')
     op.drop_table('mvp_plans')

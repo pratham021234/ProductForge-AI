@@ -4,9 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
-from app.db.session import get_db
-from app.dependencies.auth import get_current_user
-from app.models.user import User
+from app.api.dependencies import ProjectAccessContext, get_db, require_project_read
 from app.repositories.competitor import competitor_analysis_repo, competitor_repo
 from app.modules.pricing.repository import pricing_analysis_repo, competitor_pricing_repo
 from app.modules.positioning.repository import positioning_repo
@@ -17,9 +15,10 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 @router.get("/projects/{project_id}/competitor-summary", response_model=Dict[str, Any])
 async def get_competitor_dashboard_summary(
     project_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_read),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
 ):
+    project_id = ctx.project.id
     # 1. Total Competitors
     analysis = await competitor_analysis_repo.get_by_project(db, project_id=project_id)
     total_competitors = 0

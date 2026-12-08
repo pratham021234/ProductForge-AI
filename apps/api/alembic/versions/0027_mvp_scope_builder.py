@@ -44,7 +44,7 @@ def upgrade() -> None:
         sa.Column('priority_score', sa.Integer(), nullable=False, server_default='0'),
         sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
         sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-        sa.ForeignKeyConstraint(['feature_id'], ['features.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['feature_id'], ['mvp_features.id'], ondelete='CASCADE'),
         sa.ForeignKeyConstraint(['scope_id'], ['mvp_scopes.id'], ondelete='CASCADE'),
         sa.PrimaryKeyConstraint('id')
     )

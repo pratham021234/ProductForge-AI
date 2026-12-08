@@ -1,6 +1,8 @@
 # Database & Alembic Migration Audit (`apps/api`)
 
-> **Critical Policy**: No database migrations were modified or executed against production/local databases. Only read-only `py -m alembic heads` was executed, confirming single head `7d88ff16a2f5`.
+> **Phase 1 Update**: Clean-database Alembic migration blockers, metadata registration split, and dropped active tables/columns have been resolved non-destructively via `0056_phase1_stabilization` and verified on isolated PostgreSQL 16.14 (`productforge_phase1_test`). See [DATABASE_STABILIZATION.md](file:///d:/ProductForge%20AI/docs/rebuild/DATABASE_STABILIZATION.md) for full Phase 1 verification details.
+
+> **Critical Policy**: Existing migration history (`0001`–`7d88ff16a2f5`) was preserved and no production database was modified or dropped.
 
 ---
 

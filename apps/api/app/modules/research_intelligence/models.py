@@ -11,6 +11,7 @@ from app.db.mixins import UUIDMixin, TimestampMixin
 class ResearchInsight(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "research_insights"
 
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
     
     top_pain_point: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)

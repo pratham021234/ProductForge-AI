@@ -7,6 +7,7 @@ from app.db.mixins import UUIDMixin, TimestampMixin
 class CostEstimation(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "cost_estimations"
 
+    organization_id = Column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=True)
     project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False)
     
     timeline_months = Column(Integer, nullable=False)

@@ -2,15 +2,18 @@ import uuid
 import logging
 import asyncio
 from typing import List, Dict, Any
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session, selectinload
 from fastapi import HTTPException
 
+from app.modules.prioritization.models import FeaturePrioritization
 from app.modules.prioritization.schemas import FeaturePrioritizationCreate, FeaturePrioritizationUpdate, FeaturePrioritizationResponse
 from app.modules.prioritization.repository import feature_prioritization_repository
 from app.modules.prioritization.scoring import scoring_engine
 from app.modules.prioritization.agent import prioritization_agent
 
-from app.services.project import project_service
+from app.models.project import Project
 from app.modules.mvp.repositories import mvp_plan_repository
 
 logger = logging.getLogger(__name__)
@@ -43,7 +46,9 @@ class PrioritizationService:
             raise HTTPException(status_code=400, detail="No features found in the MVP plan to prioritize.")
 
         # 2. Get project context
-        project = project_service.get_project(db, project_id)
+        project = db.execute(select(Project).where(Project.id == project_id)).scalars().first()
+        if not project:
+            raise HTTPException(status_code=404, detail="Project not found")
         context_data = f"Project: {project.name}\nDescription: {project.description}"
 
         # 3. Process each feature (doing this concurrently to speed it up)
@@ -151,6 +156,49 @@ class PrioritizationService:
         if record.feature:
             r_dict.feature_name = record.feature.title
             
+        return r_dict
+
+    async def update_feature_priority_async(
+        self,
+        db: AsyncSession,
+        feature_id: uuid.UUID,
+        update_data: FeaturePrioritizationUpdate,
+    ) -> FeaturePrioritizationResponse:
+        stmt = (
+            select(FeaturePrioritization)
+            .options(selectinload(FeaturePrioritization.feature))
+            .where(FeaturePrioritization.feature_id == feature_id)
+        )
+        res = await db.execute(stmt)
+        record = res.scalars().first()
+        if not record:
+            raise HTTPException(status_code=404, detail="Prioritization record not found for this feature.")
+
+        for field, value in update_data.model_dump(exclude_unset=True).items():
+            setattr(record, field, value)
+
+        base_changed = any([
+            update_data.reach_score is not None,
+            update_data.impact_score is not None,
+            update_data.confidence_score is not None,
+            update_data.effort_score is not None,
+            update_data.ease_score is not None,
+        ])
+        if base_changed:
+            record.rice_score = scoring_engine.calculate_rice(
+                record.reach_score, record.impact_score, record.confidence_score, record.effort_score
+            )
+            record.ice_score = scoring_engine.calculate_ice(
+                record.impact_score, record.confidence_score, record.ease_score
+            )
+
+        feature_title = record.feature.title if record.feature else None
+        await db.commit()
+        await db.refresh(record)
+
+        r_dict = FeaturePrioritizationResponse.model_validate(record)
+        if feature_title is not None:
+            r_dict.feature_name = feature_title
         return r_dict
 
 prioritization_service = PrioritizationService()

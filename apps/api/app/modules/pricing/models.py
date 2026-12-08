@@ -30,6 +30,7 @@ class CompetitorPricing(Base, UUIDMixin, TimestampMixin):
 class PricingAnalysis(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "pricing_analysis"
 
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True, unique=True)
     
     lowest_price: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)

@@ -7,6 +7,7 @@ from app.db.mixins import UUIDMixin, TimestampMixin
 class StartupPrediction(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "startup_predictions"
 
+    organization_id = Column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=True)
     project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False)
     
     success_probability = Column(Float, nullable=False)

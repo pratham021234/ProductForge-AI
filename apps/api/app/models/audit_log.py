@@ -1,4 +1,4 @@
-﻿import uuid
+import uuid
 from typing import Optional
 from sqlalchemy import String, ForeignKey
 from sqlalchemy.dialects.postgresql import JSONB
@@ -10,7 +10,7 @@ class AuditLog(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "audit_logs"
 
     user_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
-    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True)
     
     action: Mapped[str] = mapped_column(String, index=True, nullable=False)
     entity_type: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)

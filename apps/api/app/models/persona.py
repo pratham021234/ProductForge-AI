@@ -9,6 +9,7 @@ from app.db.mixins import UUIDMixin, TimestampMixin
 class Persona(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "personas"
 
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     age_range: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
@@ -23,6 +24,7 @@ class Persona(Base, UUIDMixin, TimestampMixin):
 class ICP(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "icps"
 
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     company_size: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -37,6 +39,7 @@ class ICP(Base, UUIDMixin, TimestampMixin):
 class JTBD(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "jtbds"
 
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
     job: Mapped[str] = mapped_column(Text, nullable=False)
     context: Mapped[str] = mapped_column(Text, nullable=False)
@@ -47,6 +50,7 @@ class JTBD(Base, UUIDMixin, TimestampMixin):
 class UserJourney(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "user_journeys"
 
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
     stage: Mapped[str] = mapped_column(String(255), nullable=False)
     goal: Mapped[str] = mapped_column(Text, nullable=False)

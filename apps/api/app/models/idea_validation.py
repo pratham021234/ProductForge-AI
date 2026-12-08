@@ -11,6 +11,7 @@ class IdeaValidation(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "idea_validations"
     __table_args__ = {'extend_existing': True}
 
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False)
     
     # 6 Core Validation Metric Scores (0-100)
@@ -40,6 +41,7 @@ class ValidationVersion(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "validation_versions"
     __table_args__ = {'extend_existing': True}
 
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False)
     validation_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("idea_validations.id", ondelete="CASCADE"), index=True, nullable=True)
     

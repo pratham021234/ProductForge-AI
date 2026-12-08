@@ -1,23 +1,20 @@
 import uuid
-from typing import Any
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_db, get_current_user
+from app.api.dependencies import ProjectAccessContext, get_db, require_project_read
 from app.services.pm_service import PMService
-from app.models.user import User
 from app.schemas.pm import MVPPlanResponse
 
 router = APIRouter()
 
+
 @router.get("/{project_id}", response_model=MVPPlanResponse)
 async def get_pm_analysis(
     project_id: uuid.UUID,
+    ctx: ProjectAccessContext = Depends(require_project_read),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
 ):
-    """
-    Get full Product Manager analysis (MVP Plan, Features, RICE, Strategy) for a project.
-    """
+    """Get full Product Manager analysis for an authorized project."""
     service = PMService(db)
-    return await service.get_mvp_plan(project_id)
+    return await service.get_mvp_plan(ctx.project.id)

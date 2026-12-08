@@ -1,6 +1,8 @@
 # ProductForge AI — Master Repository Audit (Phase 0)
 
-> **Scope & Policy**: Phase 0 is strictly a **read-only architectural audit**. No application source code, database migrations, or production data were modified. All claims below are grounded directly in inspected files and executed read-only checks (`tsc --noEmit`, `next lint`, `alembic heads`, `pytest tests/`).
+> **Phase 1 Update**: Phase 1 (Security, Authentication & Database Stabilization) has been implemented and verified. See [SECURITY_MODEL.md](file:///d:/ProductForge%20AI/docs/rebuild/SECURITY_MODEL.md), [AUTHENTICATION_ARCHITECTURE.md](file:///d:/ProductForge%20AI/docs/rebuild/AUTHENTICATION_ARCHITECTURE.md), [TENANT_ISOLATION.md](file:///d:/ProductForge%20AI/docs/rebuild/TENANT_ISOLATION.md), and [DATABASE_STABILIZATION.md](file:///d:/ProductForge%20AI/docs/rebuild/DATABASE_STABILIZATION.md).
+
+> **Scope & Policy (Phase 0 Baseline)**: Phase 0 was strictly a **read-only architectural audit**; Phase 1 applied backend security, auth, tenant-isolation, infrastructure-wiring, and database-stabilization fixes without starting frontend redesign.
 
 ---
 
@@ -10,7 +12,17 @@ ProductForge AI has an ambitious, broad foundation spanning Next.js 14 (`apps/we
 
 However, the repository exhibits **severe architectural fragmentation across iterative build phases** (Legacy Core/Phase 10, Standalone Domain Modules, `module5_*`, and `module6_*`), **critical multi-tenant security vulnerabilities**, **broken Alembic migration history**, and **widespread mock/auto-seeded data masquerading as live AI/workflow execution**.
 
-### Key Headline Findings
+### Phase 1 Remediations Completed
+- **Centralized Tenant Authorization**: Added `require_project_access` (`apps/api/app/api/dependencies.py`) and applied it across all project-scoped APIs, `workflows.py`, ML routers, and `reports` (eliminating the `created_by` removed-member bypass and uniformizing cross-tenant denials to `404`).
+- **Authentication Lifecycle**: Completed `/verify-email`, `/resend-verification`, `/refresh` (with rotation & reuse family revocation), `/logout`, `/forgot-password`, `/reset-password`, `/sessions`, active/deleted user rejection, `bcrypt` compatibility fix, and configurable `EmailService` (`console` outbox / `smtp`).
+- **API & Infra Hardening**: Fixed wildcard CORS, added production secret/CORS validation on startup, wired `rate_limit_middleware` (Redis sliding window + in-memory fallback), `setup_exception_handlers`, `redis_manager` lifespan, `/static/avatars` mount, `AsyncSessionLocal` background safety in `knowledge_base`, `ReportShare.expires_at` enforcement, and `app/workers/queue.py` ARQ readiness.
+- **Database & Alembic Stabilization**: Unified `app/db/base.py` (110 tables) into `alembic/env.py`, resolved clean-DB migration blockers (`0024`, `0030`, `e23fe707955d`, `alembic_version` column width), added non-destructive `0056_phase1_stabilization` reconciling all missing tables/columns and adding `organization_id` + consistency triggers, and verified on isolated PostgreSQL 16.14 (`productforge_phase1_test`).
+
+### Remaining Non-Phase-1 Limitations
+- Frontend redesign, route consolidation, and raw `fetch` migration (Phase 2).
+- Consolidation of duplicate domain modules (`module5_*` vs legacy, `module6_architecture` vs `research_architect`), removal of mock auto-seeding in legacy services, and sync `Session` conversion inside pre-existing module bodies (Phase 3).
+- Durable LangGraph `AsyncPostgresSaver` & ARQ worker process execution (Phase 4).
+- Billing, Stripe, usage metering, AI credit accounting, tenant API keys, webhooks, and admin UI (Phase 5).
 1. **What Actually Works**:
    - **Organization & Project Core CRUD**: `organizations`, `projects`, and `invitations` (invite/accept) enforce real PostgreSQL persistence and `Membership` RBAC (`apps/api/app/api/v1/organizations.py`, `projects.py`).
    - **Dashboard Aggregation**: `apps/api/app/api/v1/dashboard.py` & `DashboardService` execute real cross-table aggregations scoped by `get_membership(organization_id)`.

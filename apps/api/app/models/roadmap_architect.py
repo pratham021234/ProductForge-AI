@@ -8,6 +8,7 @@ from app.db.mixins import UUIDMixin, TimestampMixin
 class RoadmapResult(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "roadmap_results"
 
+    organization_id = Column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=True)
     project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False)
     
     # Store the deeply nested JSON structure representing the complete roadmap 
@@ -19,6 +20,7 @@ class RoadmapResult(Base, UUIDMixin, TimestampMixin):
 class ArchitectureResult(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "architecture_results"
 
+    organization_id = Column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=True)
     project_id = Column(ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False)
     
     # Store the deeply nested JSON structure representing the complete architecture

@@ -22,6 +22,7 @@ class Competitor(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "competitors"
     __table_args__ = {'extend_existing': True}
 
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
     analysis_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("competitor_analyses.id", ondelete="CASCADE"), nullable=True, index=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -45,6 +46,7 @@ class MarketGap(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "market_gaps"
     __table_args__ = {'extend_existing': True}
 
+    organization_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
     gap: Mapped[str] = mapped_column(String(255), nullable=False)
     impact: Mapped[str] = mapped_column(Text, nullable=False)

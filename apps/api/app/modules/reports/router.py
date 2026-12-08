@@ -26,22 +26,22 @@ from pydantic import BaseModel
 router = APIRouter(prefix="/projects/{project_id}/reports", tags=["reports"])
 
 async def verify_project_access(project_id: uuid.UUID, db: AsyncSession, current_user: User):
-    """Dependency to verify user has access to the project."""
-    # Note: In a full app, this would check org membership and project ownership.
-    # We ensure project exists.
-    stmt = select(Project).where(Project.id == project_id)
+    """Verify user has active organization membership for a non-deleted project."""
+    stmt = select(Project).where(Project.id == project_id, Project.deleted_at.is_(None))
     result = await db.execute(stmt)
     project = result.scalars().first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
-    
-    # Assuming user is authorized if they belong to the organization or created the project
+
     from app.models.membership import Membership
-    stmt_m = select(Membership.organization_id).where(Membership.user_id == current_user.id)
+    stmt_m = select(Membership).where(
+        Membership.user_id == current_user.id,
+        Membership.organization_id == project.organization_id,
+    )
     res_m = await db.execute(stmt_m)
-    org_ids = [row[0] for row in res_m.all()]
-    if project.organization_id not in org_ids and project.created_by != current_user.id:
-        raise HTTPException(status_code=403, detail="Not authorized to access this project")
+    membership = res_m.scalars().first()
+    if not membership:
+        raise HTTPException(status_code=404, detail="Project not found")
     return project
 
 @router.post("", response_model=ReportResponse, status_code=status.HTTP_201_CREATED)

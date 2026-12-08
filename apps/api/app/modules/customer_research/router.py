@@ -3,9 +3,12 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.session import get_db
-from app.dependencies.auth import get_current_user
-from app.models.user import User
+from app.api.dependencies import (
+    ProjectAccessContext,
+    get_db,
+    require_project_read,
+    require_project_write,
+)
 from app.modules.customer_research.schemas import (
     CustomerResearchResponse,
     CustomerResearchUpdate,
@@ -39,11 +42,11 @@ router = APIRouter(prefix="/projects/{project_id}/customer-research", tags=["cus
 )
 async def initialize_research(
     project_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
     return await customer_research_service.initialize_research(
-        db, project_id=project_id, current_user_id=current_user.id
+        db, project_id=ctx.project.id, current_user_id=ctx.user.id
     )
 
 
@@ -54,10 +57,10 @@ async def initialize_research(
 )
 async def get_research(
     project_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_read),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    return await customer_research_service.get_research(db, project_id=project_id)
+    return await customer_research_service.get_research(db, project_id=ctx.project.id)
 
 
 @router.patch(
@@ -68,11 +71,11 @@ async def get_research(
 async def update_research(
     project_id: UUID,
     payload: CustomerResearchUpdate,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
     return await customer_research_service.update_research(
-        db, project_id=project_id, payload=payload
+        db, project_id=ctx.project.id, payload=payload
     )
 
 
@@ -88,11 +91,11 @@ async def update_research(
 )
 async def generate_personas(
     project_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
     return await customer_research_service.generate_personas(
-        db, project_id=project_id, current_user_id=current_user.id
+        db, project_id=ctx.project.id, current_user_id=ctx.user.id
     )
 
 
@@ -103,10 +106,10 @@ async def generate_personas(
 )
 async def get_ai_personas(
     project_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_read),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    return await customer_research_service.get_ai_personas(db, project_id=project_id)
+    return await customer_research_service.get_ai_personas(db, project_id=ctx.project.id)
 
 
 # ---------------------------------------------------------------------------
@@ -122,10 +125,10 @@ async def get_ai_personas(
 async def add_persona(
     project_id: UUID,
     payload: PersonaCreate,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    return await customer_research_service.add_persona(db, project_id=project_id, payload=payload)
+    return await customer_research_service.add_persona(db, project_id=ctx.project.id, payload=payload)
 
 
 @router.put(
@@ -137,11 +140,11 @@ async def update_persona(
     project_id: UUID,
     persona_id: UUID,
     payload: PersonaUpdate,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
     return await customer_research_service.update_persona(
-        db, project_id=project_id, persona_id=persona_id, payload=payload
+        db, project_id=ctx.project.id, persona_id=persona_id, payload=payload
     )
 
 
@@ -154,11 +157,11 @@ async def update_persona(
 async def duplicate_persona(
     project_id: UUID,
     persona_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
     return await customer_research_service.duplicate_persona(
-        db, project_id=project_id, persona_id=persona_id
+        db, project_id=ctx.project.id, persona_id=persona_id
     )
 
 
@@ -170,10 +173,10 @@ async def duplicate_persona(
 async def delete_persona(
     project_id: UUID,
     persona_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    await customer_research_service.delete_persona(db, project_id=project_id, persona_id=persona_id)
+    await customer_research_service.delete_persona(db, project_id=ctx.project.id, persona_id=persona_id)
 
 
 # ---------------------------------------------------------------------------
@@ -188,11 +191,11 @@ async def delete_persona(
 async def compare_personas(
     project_id: UUID,
     persona_ids: Optional[List[UUID]] = Query(None),
+    ctx: ProjectAccessContext = Depends(require_project_read),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
     return await customer_research_service.compare_personas(
-        db, project_id=project_id, persona_ids=persona_ids
+        db, project_id=ctx.project.id, persona_ids=persona_ids
     )
 
 
@@ -209,10 +212,10 @@ async def compare_personas(
 async def add_jtbd(
     project_id: UUID,
     payload: JTBDCreate,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    return await customer_research_service.add_jtbd(db, project_id=project_id, payload=payload)
+    return await customer_research_service.add_jtbd(db, project_id=ctx.project.id, payload=payload)
 
 
 @router.delete(
@@ -223,10 +226,10 @@ async def add_jtbd(
 async def delete_jtbd(
     project_id: UUID,
     jtbd_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    await customer_research_service.delete_jtbd(db, project_id=project_id, jtbd_id=jtbd_id)
+    await customer_research_service.delete_jtbd(db, project_id=ctx.project.id, jtbd_id=jtbd_id)
 
 
 # ---------------------------------------------------------------------------
@@ -242,10 +245,10 @@ async def delete_jtbd(
 async def add_user_journey(
     project_id: UUID,
     payload: UserJourneyCreate,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    return await customer_research_service.add_user_journey(db, project_id=project_id, payload=payload)
+    return await customer_research_service.add_user_journey(db, project_id=ctx.project.id, payload=payload)
 
 
 @router.delete(
@@ -256,11 +259,11 @@ async def add_user_journey(
 async def delete_user_journey(
     project_id: UUID,
     journey_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
     await customer_research_service.delete_user_journey(
-        db, project_id=project_id, journey_id=journey_id
+        db, project_id=ctx.project.id, journey_id=journey_id
     )
 
 
@@ -271,41 +274,41 @@ async def delete_user_journey(
 @router.post("/icp/generate", response_model=CustomerICPResponse)
 async def generate_icp(
     project_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    return await customer_research_service.generate_icp(db, project_id=project_id, current_user_id=current_user.id)
+    return await customer_research_service.generate_icp(db, project_id=ctx.project.id, current_user_id=ctx.user.id)
 
 @router.get("/icp", response_model=CustomerICPResponse)
 async def get_latest_icp(
     project_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_read),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    return await customer_research_service.get_latest_icp(db, project_id=project_id)
+    return await customer_research_service.get_latest_icp(db, project_id=ctx.project.id)
 
 @router.get("/icp/history", response_model=List[CustomerICPHistoryResponse])
 async def get_icp_history(
     project_id: UUID,
+    ctx: ProjectAccessContext = Depends(require_project_read),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    return await customer_research_service.get_icp_history(db, project_id=project_id)
+    return await customer_research_service.get_icp_history(db, project_id=ctx.project.id)
 
 @router.get("/icp/{version}", response_model=CustomerICPResponse)
 async def get_icp_by_version(
     project_id: UUID,
     version: int,
+    ctx: ProjectAccessContext = Depends(require_project_read),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    return await customer_research_service.get_icp_by_version(db, project_id=project_id, version=version)
+    return await customer_research_service.get_icp_by_version(db, project_id=ctx.project.id, version=version)
 
 @router.put("/icp", response_model=CustomerICPResponse)
 async def update_latest_icp(
     project_id: UUID,
     payload: CustomerICPUpdate,
+    ctx: ProjectAccessContext = Depends(require_project_write),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
-    return await customer_research_service.update_icp(db, project_id=project_id, payload=payload)
+    return await customer_research_service.update_icp(db, project_id=ctx.project.id, payload=payload)

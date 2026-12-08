@@ -52,9 +52,9 @@ def upgrade() -> None:
     op.create_index(op.f('ix_module5_feature_candidates_id'), 'module5_feature_candidates', ['id'], unique=False)
     op.create_index(op.f('ix_module5_feature_candidates_mvp_plan_id'), 'module5_feature_candidates', ['mvp_plan_id'], unique=False)
 
-    # module5_feature_priorities
+    # module5_mvp_feature_priorities (matching app/modules/module5_mvp/models.py, avoiding collision with 0032)
     op.create_table(
-        'module5_feature_priorities',
+        'module5_mvp_feature_priorities',
         sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column('feature_candidate_id', postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column('rice_score', sa.Float(), nullable=True),
@@ -67,11 +67,11 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(['feature_candidate_id'], ['module5_feature_candidates.id'], ondelete='CASCADE'),
         sa.PrimaryKeyConstraint('id')
     )
-    op.create_index(op.f('ix_module5_feature_priorities_id'), 'module5_feature_priorities', ['id'], unique=False)
-    op.create_index(op.f('ix_module5_feature_priorities_feature_candidate_id'), 'module5_feature_priorities', ['feature_candidate_id'], unique=True)
+    op.create_index(op.f('ix_module5_mvp_feature_priorities_id'), 'module5_mvp_feature_priorities', ['id'], unique=False)
+    op.create_index(op.f('ix_module5_mvp_feature_priorities_feature_candidate_id'), 'module5_mvp_feature_priorities', ['feature_candidate_id'], unique=True)
 
 
 def downgrade() -> None:
-    op.drop_table('module5_feature_priorities')
+    op.drop_table('module5_mvp_feature_priorities')
     op.drop_table('module5_feature_candidates')
     op.drop_table('module5_mvp_plans')
