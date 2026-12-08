@@ -36,6 +36,7 @@ class PricingAnalysis(Base, UUIDMixin, TimestampMixin):
     highest_price: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     average_price: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     median_price: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    pricing_model: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     
     pricing_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     market_position: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

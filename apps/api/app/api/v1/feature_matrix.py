@@ -51,7 +51,8 @@ async def get_feature_matrix_categories(
     if not matrix:
         return []
     
-    counter = Counter(f.category for f in matrix.features)
+    formatted = feature_matrix_service.format_matrix_response(matrix)
+    counter = Counter(f["category"] for f in formatted["features"])
     categories = [{"name": name, "count": count} for name, count in counter.items()]
     categories.sort(key=lambda x: x["count"], reverse=True)
     return categories

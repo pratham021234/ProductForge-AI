@@ -12,6 +12,11 @@ class CRUDBase(Generic[ModelType]):
         self.model = model
 
     async def get(self, db: AsyncSession, id: Any) -> Optional[ModelType]:
+        if isinstance(id, str):
+            try:
+                id = UUID(id)
+            except (ValueError, TypeError):
+                pass
         result = await db.execute(select(self.model).filter(self.model.id == id))
         return result.scalars().first()
 

@@ -1,0 +1,29 @@
+{
+  "experiment_id": "b67ad203-2081-4d5d-9446-5f7ea1b69e52",
+  "timestamp": "2026-11-13T04:37:19.383508",
+  "dataset_summary": {
+    "rows": 200,
+    "features": 10,
+    "target_distribution": {
+      "1": 100,
+      "0": 100
+    }
+  },
+  "results": {
+    "random_forest": {
+      "accuracy": 0.86,
+      "precision": 0.9259259259259259,
+      "recall": 0.8333333333333334,
+      "f1": 0.8771929824561403,
+      "roc_auc": 0.9183333333333333
+    },
+    "xgboost": {
+      "accuracy": 0.8,
+      "precision": 0.8571428571428571,
+      "recall": 0.8,
+      "f1": 0.8275862068965517,
+      "roc_auc": 0.8416666666666668
+    }
+  },
+  "winner": "random_forest"
+}

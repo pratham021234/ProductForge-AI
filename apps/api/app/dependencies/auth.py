@@ -1,4 +1,5 @@
-﻿from fastapi import Depends, HTTPException, status
+﻿import uuid
+from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
@@ -24,8 +25,13 @@ async def get_current_user(
     user_id_str: str = payload.get("sub")
     if user_id_str is None:
         raise credentials_exception
+    
+    try:
+        user_id = uuid.UUID(str(user_id_str))
+    except (ValueError, TypeError):
+        raise credentials_exception
         
-    user = await user_repo.get(db, id=user_id_str)
+    user = await user_repo.get(db, id=user_id)
     if user is None:
         raise credentials_exception
     return user

@@ -7,6 +7,8 @@ import time
 
 router = APIRouter(prefix="/health", tags=["health"])
 
+@router.get("")
+@router.get("/")
 @router.get("/liveness")
 async def liveness():
     return {"status": "ok"}

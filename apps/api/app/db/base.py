@@ -133,5 +133,10 @@ from app.ml.models import (
     MLPrediction,
     MLPredictionFeature,
     MLPredictionHistory,
+    DatasetUpload,
+    ProcessedDataset,
+    DatasetValidationLog,
+    MLExplanation,
+    MLFeatureImportance,
 )
 
