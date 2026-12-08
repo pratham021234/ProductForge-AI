@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { api, getApiErrorMessage } from '@/lib/api';
+import { toast } from 'sonner';
 import { ChevronRight, Download, RefreshCw, Search, Share2, Printer, FileText, FileJson, ChevronDown, Clock } from 'lucide-react';
 import ReportStatusBadge from '@/components/reports/ReportStatusBadge';
 import ShareDialog from '@/components/reports/ShareDialog';
@@ -31,13 +33,10 @@ export default function ReportHeader({ project, report, onRegenerate, isGenerati
 
   const handleExport = async (format: 'pdf' | 'markdown' | 'json') => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:8000/api/v1/projects/${project.id}/reports/${report.id}/export/${format}`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const res = await api.get(`/projects/${project.id}/reports/${report.id}/export/${format}`, {
+        responseType: 'blob',
       });
-      if (!res.ok) throw new Error(`Failed to export ${format}`);
-      
-      const blob = await res.blob();
+      const blob = res.data instanceof Blob ? res.data : new Blob([res.data]);
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -47,26 +46,20 @@ export default function ReportHeader({ project, report, onRegenerate, isGenerati
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      console.error(err);
-      alert(`Unable to export ${format}.`);
+      toast.error(getApiErrorMessage(err, `Unable to export ${format}.`));
     }
     setIsExportMenuOpen(false);
   };
 
   const handleCopyMarkdown = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:8000/api/v1/projects/${project.id}/reports/${report.id}/export/markdown`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const res = await api.get<string>(`/projects/${project.id}/reports/${report.id}/export/markdown`, {
+        responseType: 'text',
       });
-      if (!res.ok) throw new Error('Failed to fetch markdown');
-      
-      const text = await res.text();
-      await navigator.clipboard.writeText(text);
-      alert('Markdown copied to clipboard.');
+      await navigator.clipboard.writeText(res.data);
+      toast.success('Markdown copied to clipboard.');
     } catch (err) {
-      console.error(err);
-      alert('Unable to access clipboard. Please use Download Markdown instead.');
+      toast.error(getApiErrorMessage(err, 'Unable to access clipboard. Please use Download Markdown instead.'));
     }
     setIsExportMenuOpen(false);
   };

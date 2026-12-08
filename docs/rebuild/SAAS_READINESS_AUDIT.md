@@ -1,6 +1,6 @@
 # SaaS Readiness Audit (`ProductForge AI`)
 
-> **Phase 1 Update**: Multi-tenancy enforcement (`require_project_access`), authentication lifecycle, rate limiting, CORS, production secret validation, exception handling, Redis lifecycle, and configurable email delivery were upgraded in Phase 1. Commercial SaaS features (billing, metering, AI credits, API keys, webhooks, admin) remain planned for Phase 5.
+> **Phase 1 & Phase 2 Update**: Backend multi-tenancy/auth hardening (Phase 1) and frontend auth/workspace/API/shell consolidation (Phase 2) are complete. Commercial SaaS billing, metering, AI credits, API keys, webhooks, and admin APIs remain planned for Phase 5.
 
 This audit evaluates production SaaS readiness across 15 operational, security, and commercial dimensions, strictly distinguishing **Implemented**, **Partially Implemented**, **Absent**, and **Unverified** capabilities.
 
@@ -10,9 +10,9 @@ This audit evaluates production SaaS readiness across 15 operational, security, 
 
 | # | Capability | Status | Evidence & Exact Gaps |
 |---|---|---|---|
-| 1 | **Multi-tenancy** | **Partially Implemented (Backend Enforced in Phase 1)** | `require_project_access` now enforces active `Membership` + non-deleted project checks across all project-scoped routers, `workflows.py`, `reports`, and ML routers; `organization_id` + PostgreSQL consistency trigger added to 16 tenant tables in `0056_phase1_stabilization`. **Remaining**: PostgreSQL RLS deferred until connection-pool GUC context middleware is added; frontend workspace header (`X-Organization-ID`) pending Phase 2. |
+| 1 | **Multi-tenancy** | **Implemented (Backend + Frontend Context)** | Backend `require_project_access` enforces active `Membership` + non-deleted project checks and `0056_phase1_stabilization` adds `organization_id` + triggers across 16 tenant tables. Frontend `useWorkspace` + `api` attach `X-Organization-ID` and clear tenant-scoped React Query caches on workspace switch. **Remaining**: PostgreSQL RLS deferred to Phase 3/4. |
 | 2 | **RBAC** | **Partially Implemented** | `app/dependencies/rbac.py` defines `require_owner`, `require_admin`, `require_member` against `Membership.role` (`owner`, `admin`, `member`), used by `organizations.py`, `memberships.py`, `invitations.py`. **Gaps**: No `viewer` or custom roles; no permission matrix; project-level endpoints mostly skip `require_*` roles; `GET /members` is `pass`; no UI role enforcement. |
-| 3 | **Organization invitations** | **Partially Implemented** | `OrganizationInvitation` (`0003`), `POST /organizations/{id}/invite` (`require_admin`), `POST /invitations/{token}/accept`, `POST /invitations/{token}/reject`, and `EmailService.send_invitation_email` are implemented. **Gaps**: Frontend invite-acceptance route & member removal handler pending Phase 2; external delivery requires `EMAIL_BACKEND=smtp`. |
+| 3 | **Organization invitations** | **Implemented (Frontend + Backend)** | `OrganizationInvitation` (`0003`), `POST /organizations/{id}/invite`, `/organizations/{id}/settings/members` (invite & remove), `POST /invitations/{token}/{accept,reject}`, `/invitations/[token]` UI, and `EmailService.send_invitation_email` are implemented. External delivery requires `EMAIL_BACKEND=smtp`. |
 | 4 | **Subscription architecture** | **Absent** | Zero models, schemas, services, routers, plan tiers (`Free`, `Pro`, `Team`, `Enterprise`), seat limits, or entitlement guards anywhere in the codebase. |
 | 5 | **Usage metering** | **Absent** | No tracking or aggregation of projects created, documents ingested, storage bytes, reports exported, ML predictions run, or active seats per organization. |
 | 6 | **AI credit accounting** | **Absent** | No token counting (`input_tokens`/`output_tokens`), credit wallet/ledger, monthly quota reset, pre-flight balance checks, or per-agent cost attribution. `CostService` only estimates hypothetical startup cloud/AI budgets. |

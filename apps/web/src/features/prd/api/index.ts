@@ -1,18 +1,21 @@
+import axios from 'axios';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import { PRDDocument } from '../types';
-
-const API_BASE = '/api/v1/projects';
 
 export function usePRDDocument(projectId: string) {
   return useQuery<PRDDocument>({
     queryKey: ['prd-document', projectId],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/${projectId}/prd`);
-      if (!res.ok) {
-        if (res.status === 404) return null as any;
+      try {
+        const { data } = await api.get<PRDDocument>(`/projects/${projectId}/prd`);
+        return data;
+      } catch (err) {
+        if (axios.isAxiosError(err) && err.response?.status === 404) {
+          return null as unknown as PRDDocument;
+        }
         throw new Error('Failed to fetch PRD');
       }
-      return res.json();
     },
     enabled: !!projectId,
   });
@@ -22,13 +25,12 @@ export function useGeneratePRD(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const res = await fetch(`${API_BASE}/${projectId}/prd/generate`, { method: 'POST' });
-      if (!res.ok) throw new Error('Failed to generate PRD');
-      return res.json();
+      const { data } = await api.post<PRDDocument>(`/projects/${projectId}/prd/generate`);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['prd-document', projectId] });
-    }
+    },
   });
 }
 
@@ -36,17 +38,24 @@ export function useRegeneratePRD(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (prdId: string) => {
-      const res = await fetch(`/api/v1/prd/${prdId}/regenerate`, { method: 'POST' });
-      if (!res.ok) throw new Error('Failed to regenerate PRD');
-      return res.json();
+      const { data } = await api.post<PRDDocument>(`/prd/${prdId}/regenerate`);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['prd-document', projectId] });
-    }
+    },
   });
 }
 
-// Simple export helper
-export function downloadPRDMarkdown(prdId: string) {
-  window.open(`/api/v1/prd/${prdId}/export/markdown`, '_blank');
+export async function downloadPRDMarkdown(prdId: string) {
+  const res = await api.get(`/prd/${prdId}/export/markdown`, { responseType: 'blob' });
+  const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: 'text/markdown' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `prd-${prdId}.md`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
 }

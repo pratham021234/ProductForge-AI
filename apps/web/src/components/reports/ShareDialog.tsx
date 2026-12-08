@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Copy, Globe, Lock, AlertTriangle, Loader2 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 
 interface ShareDialogProps {
   projectId: string;
@@ -20,12 +21,8 @@ export default function ShareDialog({ projectId, reportId, isOpen, onClose }: Sh
   const { data: shareData, isLoading } = useQuery({
     queryKey: ['report-share', reportId],
     queryFn: async () => {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:8000/api/v1/projects/${projectId}/reports/${reportId}/share`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error('Failed to fetch share status');
-      return res.json();
+      const { data } = await api.get(`/projects/${projectId}/reports/${reportId}/share`);
+      return data;
     },
     enabled: isOpen,
   });
@@ -33,13 +30,8 @@ export default function ShareDialog({ projectId, reportId, isOpen, onClose }: Sh
   // Enable share mutation
   const enableShare = useMutation({
     mutationFn: async () => {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:8000/api/v1/projects/${projectId}/reports/${reportId}/share`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error('Failed to enable sharing');
-      return res.json();
+      const { data } = await api.post(`/projects/${projectId}/reports/${reportId}/share`);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['report-share', reportId] });
@@ -49,13 +41,8 @@ export default function ShareDialog({ projectId, reportId, isOpen, onClose }: Sh
   // Revoke share mutation
   const revokeShare = useMutation({
     mutationFn: async () => {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:8000/api/v1/projects/${projectId}/reports/${reportId}/share`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error('Failed to revoke sharing');
-      return res.json();
+      const { data } = await api.delete(`/projects/${projectId}/reports/${reportId}/share`);
+      return data;
     },
     onSuccess: () => {
       setShowRevokeConfirm(false);

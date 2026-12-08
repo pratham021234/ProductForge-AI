@@ -1,5 +1,9 @@
 'use client';
 
-import MasterCostsPage from '@/app/dashboard/projects/[id]/costs/page';
+import { useParams } from 'next/navigation';
+import { LegacyRedirect } from '@/components/routing/LegacyRedirect';
 
-export default MasterCostsPage;
+export default function LegacyCostsByIdPage() {
+  const { id } = useParams();
+  return <LegacyRedirect targetPath={`/dashboard/projects/${String(id)}/costs`} />;
+}

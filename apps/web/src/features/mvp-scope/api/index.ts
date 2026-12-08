@@ -1,18 +1,21 @@
+import axios from 'axios';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import { MVPScope, UpdateScopeDecisionPayload } from '../types';
-
-const API_BASE = '/api/v1/projects';
 
 export function useMVPScope(projectId: string) {
   return useQuery<MVPScope>({
     queryKey: ['mvp-scope', projectId],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/${projectId}/mvp-scope`);
-      if (!res.ok) {
-        if (res.status === 404) return null as any;
+      try {
+        const { data } = await api.get<MVPScope>(`/projects/${projectId}/mvp-scope`);
+        return data;
+      } catch (err) {
+        if (axios.isAxiosError(err) && err.response?.status === 404) {
+          return null as unknown as MVPScope;
+        }
         throw new Error('Failed to fetch MVP Scope');
       }
-      return res.json();
     },
     enabled: !!projectId,
   });
@@ -22,30 +25,24 @@ export function useGenerateScope(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const res = await fetch(`${API_BASE}/${projectId}/mvp-scope/generate`, { method: 'POST' });
-      if (!res.ok) throw new Error('Failed to generate MVP Scope');
-      return res.json();
+      const { data } = await api.post<MVPScope>(`/projects/${projectId}/mvp-scope/generate`);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['mvp-scope', projectId] });
-    }
+    },
   });
 }
 
 export function useUpdateFeatureDecision(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ featureId, payload }: { featureId: string, payload: UpdateScopeDecisionPayload }) => {
-      const res = await fetch(`${API_BASE}/${projectId}/mvp-scope/feature/${featureId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error('Failed to update feature decision');
-      return res.json();
+    mutationFn: async ({ featureId, payload }: { featureId: string; payload: UpdateScopeDecisionPayload }) => {
+      const { data } = await api.patch(`/projects/${projectId}/mvp-scope/feature/${featureId}`, payload);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['mvp-scope', projectId] });
-    }
+    },
   });
 }

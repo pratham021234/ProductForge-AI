@@ -56,7 +56,7 @@ const actions = [
     icon: Sparkles,
     color: 'from-pink-500 to-rose-600',
     requiresProject: true,
-    subpath: '/mvp',
+    subpath: '/planning',
   },
   {
     id: 'generate_roadmap',
@@ -65,7 +65,7 @@ const actions = [
     icon: Map,
     color: 'from-emerald-500 to-teal-600',
     requiresProject: true,
-    subpath: '/module5-visualization',
+    subpath: '/roadmap',
   },
   {
     id: 'generate_architecture',
@@ -83,7 +83,7 @@ const actions = [
     icon: DollarSign,
     color: 'from-cyan-500 to-blue-600',
     requiresProject: true,
-    subpath: '/reports',
+    subpath: '/costs',
   },
   {
     id: 'generate_report',
@@ -109,9 +109,14 @@ export function QuickActionsPanel({ projectId }: QuickActionsPanelProps) {
       return;
     }
 
-    const targetProject = projectId || 'new';
+    if (action.requiresProject && !projectId) {
+      setActiveActionId(null);
+      router.push('/dashboard/projects');
+      return;
+    }
+
     const targetUrl = action.requiresProject
-      ? `/dashboard/projects/${targetProject}${action.subpath || ''}`
+      ? `/dashboard/projects/${projectId}${action.subpath || ''}`
       : `/dashboard/projects/new`;
 
     // Trigger backend action orchestration

@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { api, getApiErrorMessage } from '@/lib/api';
 
 interface PredictionCardProps {
   projectId: string;
@@ -12,54 +13,46 @@ export default function PredictionCard({ projectId }: PredictionCardProps) {
   const [error, setError] = useState<string | null>(null);
   const [loadingStep, setLoadingStep] = useState<string>('');
 
-  const fetchLatestPrediction = async () => {
+  const fetchLatestPrediction = useCallback(async () => {
     try {
       setIsLoading(true);
-      const res = await fetch(`/api/v1/ml/predict/history?project_id=${projectId}&size=1`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.items && data.items.length > 0) {
-          setPrediction(data.items[0]);
-        }
+      const { data } = await api.get(`/ml/predict/history`, {
+        params: { project_id: projectId, size: 1 },
+      });
+      if (data?.items && data.items.length > 0) {
+        setPrediction(data.items[0]);
       }
     } catch (err) {
       console.error('Failed to fetch prediction', err);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [projectId]);
 
   useEffect(() => {
-    fetchLatestPrediction();
-  }, [projectId]);
+    if (projectId) fetchLatestPrediction();
+  }, [projectId, fetchLatestPrediction]);
 
   const handleGenerate = async () => {
     try {
       setIsGenerating(true);
       setError(null);
-      
-      const steps = ["Preparing Product Data...", "Extracting Features...", "Running Prediction...", "Generating Explanation..."];
+
+      const steps = ['Preparing Product Data...', 'Extracting Features...', 'Running Prediction...', 'Generating Explanation...'];
       let stepIndex = 0;
       const interval = setInterval(() => {
         setLoadingStep(steps[stepIndex]);
         stepIndex = (stepIndex + 1) % steps.length;
       }, 800);
 
-      const res = await fetch(`/api/v1/ml/integrate/${projectId}`, {
-        method: 'POST',
-      });
-      
-      clearInterval(interval);
-      
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.detail || 'Prediction failed');
+      try {
+        const { data } = await api.post(`/ml/integrate/${projectId}`);
+        setPrediction(data);
+      } finally {
+        clearInterval(interval);
       }
-      
-      const data = await res.json();
-      setPrediction(data);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Prediction failed'));
     } finally {
       setIsGenerating(false);
       setLoadingStep('');
@@ -129,7 +122,7 @@ export default function PredictionCard({ projectId }: PredictionCardProps) {
         ) : (
           <>
             <Link 
-              href={`/project/${projectId}/prediction`}
+              href={`/dashboard/projects/${projectId}/predictions`}
               className="flex-1 flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none"
             >
               View Analysis

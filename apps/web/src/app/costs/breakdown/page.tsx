@@ -1,36 +1,5 @@
-'use client';
+import { LegacyRedirect } from '@/components/routing/LegacyRedirect';
 
-import React from 'react';
-import Link from 'next/link';
-import { CostBreakdownCards } from '@/components/costs/CostBreakdownCards';
-import { useCostData } from '@/features/costs/api';
-import { ArrowLeft, Loader2, DollarSign } from 'lucide-react';
-
-export default function StandaloneBreakdownPage() {
-  const projectId = 'default-project-id';
-  const { data: costData, isLoading } = useCostData(projectId);
-
-  if (isLoading || !costData) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-slate-50/40 p-8 space-y-6 max-w-7xl mx-auto">
-      <Link
-        href="/costs"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to Cost Center
-      </Link>
-      <div className="pb-4 border-b border-slate-200">
-        <h1 className="text-2xl font-black text-slate-900">Cost Breakdown by Category</h1>
-        <p className="text-xs text-slate-500">Engineering, infrastructure, AI inference, and operational spend allocations.</p>
-      </div>
-      <CostBreakdownCards costData={costData} />
-    </div>
-  );
+export default function LegacyCostsBreakdownRedirect() {
+  return <LegacyRedirect projectSubpath="/costs" defaultQuery={{ tab: 'breakdown' }} />;
 }

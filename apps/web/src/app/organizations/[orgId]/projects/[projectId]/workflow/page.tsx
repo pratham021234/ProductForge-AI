@@ -1,5 +1,9 @@
 'use client';
 
-import ProjectWorkflowPage from '@/app/dashboard/projects/[id]/workflow/page';
+import { useParams } from 'next/navigation';
+import { LegacyRedirect } from '@/components/routing/LegacyRedirect';
 
-export default ProjectWorkflowPage;
+export default function LegacyOrgProjectWorkflowPage() {
+  const { projectId } = useParams();
+  return <LegacyRedirect targetPath={`/dashboard/projects/${String(projectId)}/workflow`} />;
+}

@@ -6,7 +6,7 @@ export function useArchitectureData(projectId: string) {
   return useQuery<ArchitectureData>({
     queryKey: ['architecture', projectId],
     queryFn: async () => {
-      const { data } = await api.get(`/research/architecture/${projectId}`);
+      const { data } = await api.get(`/research/architect/${projectId}`);
       return data as ArchitectureData;
     },
     enabled: !!projectId,
@@ -18,7 +18,7 @@ export function useUpdateArchitecture(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (updatedData: Partial<ArchitectureData>) => {
-      const { data } = await api.put(`/research/architecture/${projectId}`, updatedData);
+      const { data } = await api.put(`/research/architect/${projectId}`, updatedData);
       return data;
     },
     onSuccess: () => {
@@ -32,7 +32,7 @@ export function useGenerateArchitecture(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const { data } = await api.post(`/research/architecture/${projectId}/generate`);
+      const { data } = await api.post(`/research/architect/${projectId}/generate`);
       return data;
     },
     onSuccess: () => {
@@ -46,6 +46,6 @@ export async function fetchArchitectureExport(
   projectId: string,
   format: 'markdown' | 'json' | 'openapi' = 'markdown'
 ) {
-  const { data } = await api.get(`/research/architecture/${projectId}/export?format=${format}`);
+  const { data } = await api.get(`/research/architect/${projectId}/export?format=${format}`);
   return data;
 }

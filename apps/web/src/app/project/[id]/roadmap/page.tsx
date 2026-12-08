@@ -1,5 +1,9 @@
 'use client';
 
-import MasterRoadmapPage from '@/app/dashboard/projects/[id]/roadmap/page';
+import { useParams } from 'next/navigation';
+import { LegacyRedirect } from '@/components/routing/LegacyRedirect';
 
-export default MasterRoadmapPage;
+export default function LegacyProjectRoadmapPage() {
+  const { id } = useParams();
+  return <LegacyRedirect targetPath={`/dashboard/projects/${String(id)}/roadmap`} />;
+}

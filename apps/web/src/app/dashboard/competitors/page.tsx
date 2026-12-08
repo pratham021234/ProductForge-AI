@@ -16,17 +16,19 @@ export default function GlobalCompetitorsDashboard() {
     );
   }
 
+  const items = projects?.items ?? [];
+
   return (
     <div className="space-y-10 animate-in fade-in duration-500">
-      <div className="border-b pb-6">
-        <h1 className="text-3xl font-bold tracking-tight">Competitor Intelligence</h1>
-        <p className="text-muted-foreground mt-2 text-lg">
-          Select a project to view its comprehensive competitive landscape, feature matrix, pricing intelligence, and market positioning.
+      <div className="border-b border-slate-200 dark:border-slate-800 pb-6">
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Competitor Intelligence</h1>
+        <p className="text-slate-500 dark:text-slate-400 mt-2 text-base">
+          Select a project to view its competitive landscape, feature matrix, pricing intelligence, and market positioning.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {projects?.map((project: any) => (
+        {items.map((project: any) => (
           <Link 
             key={project.id} 
             href={`/dashboard/projects/${project.id}/competitors`}
@@ -54,7 +56,7 @@ export default function GlobalCompetitorsDashboard() {
           </Link>
         ))}
 
-        {(!projects || projects.length === 0) && (
+        {items.length === 0 && (
           <div className="col-span-full bg-card border border-dashed rounded-xl p-10 text-center">
             <p className="text-muted-foreground mb-4">You don't have any active projects yet.</p>
             <Link 

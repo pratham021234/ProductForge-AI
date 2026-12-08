@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import { Download, FileText, Code, File } from 'lucide-react';
+import { api, getApiErrorMessage } from '@/lib/api';
+import { toast } from 'sonner';
 
 export function ExportMenu({ projectId }: { projectId: string }) {
   const [isOpen, setIsOpen] = useState(false);
 
   const handleExport = async (format: 'pdf' | 'markdown' | 'json') => {
     try {
-      const response = await fetch(`/api/v1/research/${projectId}/export/${format}`, {
-        method: 'POST',
-      });
-      if (!response.ok) throw new Error('Export failed');
-      
-      const blob = await response.blob();
+      const response = await api.post(
+        `/research/${projectId}/export/${format}`,
+        undefined,
+        { responseType: 'blob' }
+      );
+      const blob = response.data instanceof Blob ? response.data : new Blob([response.data]);
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -21,8 +23,7 @@ export function ExportMenu({ projectId }: { projectId: string }) {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.error(error);
-      alert(`Failed to export ${format.toUpperCase()}`);
+      toast.error(getApiErrorMessage(error, `Failed to export ${format.toUpperCase()}`));
     }
     setIsOpen(false);
   };

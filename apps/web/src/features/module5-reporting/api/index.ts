@@ -1,29 +1,49 @@
-import useSWR from 'swr';
-import useSWRMutation from 'swr/mutation';
-import { api } from '@/lib/api-client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import { Module5Report, ReportExport } from '../types';
 
-// Get all reports
 export function useReports(projectId: string) {
-  return useSWR<Module5Report[]>(
-    projectId ? `/projects/${projectId}/module5-reports` : null,
-    (url: string) => api.get(url).then(res => res.data)
-  );
+  const query = useQuery<Module5Report[]>({
+    queryKey: ['module5-reports', projectId],
+    queryFn: async () => {
+      const { data } = await api.get<Module5Report[]>(`/projects/${projectId}/module5-reports`);
+      return data;
+    },
+    enabled: !!projectId,
+  });
+  return { ...query, mutate: query.refetch };
 }
 
-// Generate new report
 export function useGenerateReport(projectId: string) {
-  return useSWRMutation(
-    `/projects/${projectId}/module5-reports/generate`,
-    (url: string) => api.post(url).then(res => res.data as Module5Report)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const { data } = await api.post<Module5Report>(`/projects/${projectId}/module5-reports/generate`);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module5-reports', projectId] });
+    },
+  });
+  return {
+    ...mutation,
+    trigger: () => mutation.mutateAsync(),
+    isMutating: mutation.isPending,
+  };
 }
 
-// Trigger an export (PDF, MD, JSON)
 export function useExportReport(projectId: string, reportId: string) {
-  return useSWRMutation(
-    `/projects/${projectId}/module5-reports/${reportId}/export`,
-    (url: string, { arg }: { arg: { format: string } }) => 
-      api.post(`${url}/${arg.format}`).then(res => res.data as ReportExport)
-  );
+  const mutation = useMutation({
+    mutationFn: async ({ format }: { format: string }) => {
+      const { data } = await api.post<ReportExport>(
+        `/projects/${projectId}/module5-reports/${reportId}/export/${format}`
+      );
+      return data;
+    },
+  });
+  return {
+    ...mutation,
+    trigger: (arg: { format: string }) => mutation.mutateAsync(arg),
+    isMutating: mutation.isPending,
+  };
 }

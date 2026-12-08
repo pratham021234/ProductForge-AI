@@ -1,5 +1,9 @@
 'use client';
 
-import MasterArchitecturePage from '@/app/dashboard/projects/[id]/architecture/page';
+import { useParams } from 'next/navigation';
+import { LegacyRedirect } from '@/components/routing/LegacyRedirect';
 
-export default MasterArchitecturePage;
+export default function LegacyArchitectureByIdPage() {
+  const { id } = useParams();
+  return <LegacyRedirect targetPath={`/dashboard/projects/${String(id)}/architecture`} />;
+}

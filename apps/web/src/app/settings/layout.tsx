@@ -1,11 +1,12 @@
-﻿'use client';
+'use client';
 
+import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { UserCircle, Shield, Bell, HardDrive } from 'lucide-react';
-import { Header } from '@/components/layout/Header';
+import { AppShell } from '@/components/layout/AppShell';
 
-const navigation = [
+const settingsNavigation = [
   { name: 'Profile', href: '/settings/profile', icon: UserCircle },
   { name: 'Account', href: '/settings/account', icon: HardDrive },
   { name: 'Security', href: '/settings/security', icon: Shield },
@@ -16,42 +17,52 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900 mb-8">Settings</h1>
+    <AppShell>
+      <div className="space-y-8">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+            User Settings
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Manage your profile, account security, sessions, and notification preferences.
+          </p>
+        </div>
+
         <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar */}
-          <aside className="lg:w-64 flex-shrink-0">
-            <nav className="flex space-x-4 lg:flex-col lg:space-x-0 lg:space-y-1 overflow-x-auto pb-4 lg:pb-0">
-              {navigation.map((item) => {
+          <aside className="lg:w-60 shrink-0" aria-label="Settings sections">
+            <nav className="flex space-x-2 lg:flex-col lg:space-x-0 lg:space-y-1 overflow-x-auto pb-2 lg:pb-0">
+              {settingsNavigation.map((item) => {
                 const isActive = pathname === item.href;
+                const Icon = item.icon;
                 return (
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`
-                      group flex gap-x-3 rounded-md px-3 py-2 text-sm font-medium
-                      ${isActive ? 'bg-white text-indigo-600 shadow-sm border border-gray-200' : 'text-gray-700 hover:text-indigo-600 hover:bg-white'}
-                    `}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex items-center gap-x-2.5 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
+                      isActive
+                        ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 border border-slate-200 dark:border-slate-800 shadow-sm'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-white'
+                    }`}
                   >
-                    <item.icon
-                      className={`h-5 w-5 shrink-0 ${isActive ? 'text-indigo-600' : 'text-gray-400 group-hover:text-indigo-600'}`}
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'
+                      }`}
                       aria-hidden="true"
                     />
-                    {item.name}
+                    <span>{item.name}</span>
                   </Link>
                 );
               })}
             </nav>
           </aside>
 
-          {/* Main Content */}
-          <main className="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 p-8">
+          <section className="flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
             {children}
-          </main>
+          </section>
         </div>
       </div>
-    </div>
+    </AppShell>
   );
 }

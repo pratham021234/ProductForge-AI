@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { api, getApiErrorMessage } from '@/lib/api';
 import ReportLayout from '@/components/reports/ReportLayout';
 import ExecutiveSummarySection from '@/components/reports/sections/ExecutiveSummarySection';
 import ValidationSection from '@/components/reports/sections/ValidationSection';
@@ -23,17 +24,17 @@ export default function SharedReportPage() {
   useEffect(() => {
     const fetchReport = async () => {
       try {
-        const res = await fetch(`/api/v1/share/${token}`);
-        if (!res.ok) {
-          if (res.status === 404) {
-            throw new Error('This share link is invalid or has been revoked.');
-          }
-          throw new Error('Failed to load shared report.');
-        }
-        const data = await res.json();
+        const { data } = await api.get(`/share/${token}`);
         setReport(data);
       } catch (err: any) {
-        setError(err.message);
+        const status = err?.response?.status;
+        if (status === 410) {
+          setError('This share link has expired. Request a new link from the report owner.');
+        } else if (status === 404) {
+          setError('This share link is invalid or has been revoked.');
+        } else {
+          setError(getApiErrorMessage(err, 'Failed to load shared report.'));
+        }
       } finally {
         setLoading(false);
       }

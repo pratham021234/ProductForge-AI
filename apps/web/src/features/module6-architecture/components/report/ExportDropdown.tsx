@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Download, FileJson, FileText, ChevronDown } from 'lucide-react';
+import { api, getApiErrorMessage } from '@/lib/api';
+import { toast } from 'sonner';
 
 interface Props {
   projectId: string;
@@ -10,11 +12,23 @@ interface Props {
 export function ExportDropdown({ projectId, architectureId, reportId }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
-  const exportUrl = `${baseUrl}/projects/${projectId}/module6-architectures/${architectureId}/reports/${reportId}`;
-  
-  const handleExport = (type: 'pdf' | 'json' | 'markdown') => {
-    window.open(`${exportUrl}/${type}`, '_blank');
+  const exportPath = `/projects/${projectId}/module6-architectures/${architectureId}/reports/${reportId}`;
+
+  const handleExport = async (type: 'pdf' | 'json' | 'markdown') => {
+    try {
+      const res = await api.get(`${exportPath}/${type}`, { responseType: 'blob' });
+      const blob = res.data instanceof Blob ? res.data : new Blob([res.data]);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `architecture-report-${reportId}.${type === 'markdown' ? 'md' : type}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, `Failed to export ${type}`));
+    }
     setIsOpen(false);
   };
 

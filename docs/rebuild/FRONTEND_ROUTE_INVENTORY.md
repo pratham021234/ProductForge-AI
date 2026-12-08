@@ -1,6 +1,8 @@
 # Frontend Route & Architecture Inventory (`apps/web`)
 
-## 1. Architecture & Configuration Summary
+> **Phase 2 Update**: Legacy route fragmentation, raw `fetch()` / `swr` divergence, duplicate `<AppProviders>` / `#main-content`, unmounted `<Toaster />`, broken sidebar/header links, and missing auth/invitation/workspace context flows have been resolved in Phase 2. See [FRONTEND_ARCHITECTURE.md](file:///d:/ProductForge%20AI/docs/rebuild/FRONTEND_ARCHITECTURE.md), [CANONICAL_ROUTE_MAP.md](file:///d:/ProductForge%20AI/docs/rebuild/CANONICAL_ROUTE_MAP.md), [AUTH_UI_IMPLEMENTATION.md](file:///d:/ProductForge%20AI/docs/rebuild/AUTH_UI_IMPLEMENTATION.md), [WORKSPACE_CONTEXT.md](file:///d:/ProductForge%20AI/docs/rebuild/WORKSPACE_CONTEXT.md), and [API_CLIENT_ARCHITECTURE.md](file:///d:/ProductForge%20AI/docs/rebuild/API_CLIENT_ARCHITECTURE.md).
+
+## 1. Architecture & Configuration Summary (Phase 0 Baseline)
 
 - **Framework**: Next.js `14.2.35` (App Router), React `18.2.0`, TypeScript `5.3.3` (`strict: true`), Tailwind CSS `3.4.1`.
 - **Server State Duplication**: Both `@tanstack/react-query` (`^5.101.4`) and `swr` (`^2.5.1`) are installed and used across different modules (`module6-architecture` and `module5-reporting` use SWR; most other modules use React Query).

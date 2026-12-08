@@ -1,39 +1,74 @@
 'use client';
 
-import { useWorkspaceStore } from '../stores/workspace';
-import { useOrganizations } from '../hooks/useWorkspace';
-import Link from 'next/link';
+import React from 'react';
+import { useRouter } from 'next/navigation';
+import { Building2, ChevronDown } from 'lucide-react';
+import { useWorkspace } from '@/hooks/useWorkspace';
 
-export function WorkspaceSwitcher() {
-  const { data: orgs, isLoading } = useOrganizations();
-  const activeWorkspaceId = useWorkspaceStore((state) => state.activeWorkspaceId);
-  const setActiveWorkspace = useWorkspaceStore((state) => state.setActiveWorkspace);
+interface WorkspaceSwitcherProps {
+  compact?: boolean;
+}
 
-  if (isLoading) return <div className="text-sm text-gray-500">Loading...</div>;
+export function WorkspaceSwitcher({ compact = false }: WorkspaceSwitcherProps) {
+  const router = useRouter();
+  const { organizations, activeWorkspaceId, isLoading, isError, switchWorkspace } = useWorkspace();
 
-  const activeOrg = orgs?.find((o: any) => o.id === activeWorkspaceId) || orgs?.[0];
+  if (isLoading && organizations.length === 0) {
+    return (
+      <div className="h-9 w-full animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />
+    );
+  }
+
+  if (isError && organizations.length === 0) {
+    return (
+      <div className="text-xs text-rose-600 dark:text-rose-400 px-2 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900">
+        Unable to load workspaces
+      </div>
+    );
+  }
+
+  const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value;
+    if (value === '__create_new__') {
+      router.push('/organizations/new');
+      return;
+    }
+    if (value === '__manage_all__') {
+      router.push('/organizations');
+      return;
+    }
+    switchWorkspace(value);
+  };
 
   return (
-    <div className="relative inline-block text-left">
-      <select 
-        className="block w-full rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-indigo-600 sm:text-sm sm:leading-6"
+    <div className="relative w-full">
+      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400">
+        <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+      </div>
+      <select
+        aria-label="Active workspace"
         value={activeWorkspaceId || ''}
-        onChange={(e) => {
-            if (e.target.value === 'create_new') {
-                window.location.href = '/organizations/create';
-            } else {
-                setActiveWorkspace(e.target.value);
-            }
-        }}
+        onChange={handleChange}
+        className={`w-full appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-8 text-slate-900 dark:text-slate-100 font-medium focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition-colors ${
+          compact ? 'py-1.5 text-xs' : 'py-2 text-xs'
+        }`}
       >
-        <option disabled value="">Select Workspace</option>
-        {orgs?.map((org: any) => (
+        {organizations.length === 0 && (
+          <option value="" disabled>
+            No organization yet
+          </option>
+        )}
+        {organizations.map((org) => (
           <option key={org.id} value={org.id}>
             {org.name}
           </option>
         ))}
-        <option value="create_new">+ Create New Organization</option>
+        <option value="__create_new__">+ Create organization</option>
+        <option value="__manage_all__">Manage organizations...</option>
       </select>
+      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-slate-400">
+        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+      </div>
     </div>
   );
 }

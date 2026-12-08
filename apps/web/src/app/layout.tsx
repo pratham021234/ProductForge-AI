@@ -6,8 +6,9 @@ import { AppProviders } from '@/providers/AppProviders';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'ProductForge AI - AI Chief Product Officer for Startups',
-  description: 'Autonomous multi-agent platform transforming raw startup ideas into market-validated products, technical roadmaps, architecture, and success predictions.',
+  title: 'ProductForge AI — Your AI Product Team. From Idea to Launch.',
+  description:
+    'AI-powered Product Operating System helping founders and product teams validate markets, research customers, plan MVPs, architect systems, and ship with confidence.',
 };
 
 export default function RootLayout({
@@ -18,11 +19,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
-        <AppProviders>
-          <div id="main-content">
-            {children}
-          </div>
-        </AppProviders>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

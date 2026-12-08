@@ -1,209 +1,296 @@
-import useSWR from 'swr';
-import useSWRMutation from 'swr/mutation';
-import { api } from '@/lib/api-client';
-import { Architecture, ArchitectureCreate, ArchitectureUpdate, ApiResponse, ArchitectureStack, ArchitectureStackInput, ArchitectureSchema, ArchitectureSchemaInput, ArchitectureSchemaUpdateInput, ArchitectureERDiagram, ArchitectureApiSpec, ArchitectureSystemSpec, ArchitectureInfrastructure, ArchitectureReview, ArchitectureReport } from '../types';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import {
+  Architecture,
+  ArchitectureCreate,
+  ArchitectureUpdate,
+  ApiResponse,
+  ArchitectureStack,
+  ArchitectureStackInput,
+  ArchitectureSchema,
+  ArchitectureSchemaInput,
+  ArchitectureSchemaUpdateInput,
+  ArchitectureERDiagram,
+  ArchitectureApiSpec,
+  ArchitectureSystemSpec,
+  ArchitectureInfrastructure,
+  ArchitectureReview,
+  ArchitectureReport,
+} from '../types';
 
 const BASE_URL = (projectId: string) => `/projects/${projectId}/module6-architectures`;
 
-// List Architectures
+function withSwrQueryCompat<T>(query: T & { refetch: () => Promise<unknown> }) {
+  return { ...query, mutate: query.refetch };
+}
+
+function withSwrMutationCompat<TData, TVariables>(
+  mutation: {
+    mutateAsync: (variables: TVariables) => Promise<TData>;
+    isPending: boolean;
+  } & Record<string, any>
+) {
+  return {
+    ...mutation,
+    trigger: mutation.mutateAsync,
+    isMutating: mutation.isPending,
+  };
+}
+
 export function useArchitectures(projectId: string) {
-  return useSWR<ApiResponse<Architecture[]>>(
-    projectId ? BASE_URL(projectId) : null,
-    (url: string) => api.get(url).then(res => res.data)
-  );
+  const query = useQuery<ApiResponse<Architecture[]>>({
+    queryKey: ['module6-architectures', projectId],
+    queryFn: async () => (await api.get(BASE_URL(projectId))).data,
+    enabled: !!projectId,
+  });
+  return withSwrQueryCompat(query);
 }
 
-// Get Single Architecture
 export function useArchitecture(projectId: string, architectureId: string | null) {
-  return useSWR<ApiResponse<Architecture>>(
-    projectId && architectureId ? `${BASE_URL(projectId)}/${architectureId}` : null,
-    (url: string) => api.get(url).then(res => res.data)
-  );
+  const query = useQuery<ApiResponse<Architecture>>({
+    queryKey: ['module6-architecture', projectId, architectureId],
+    queryFn: async () => (await api.get(`${BASE_URL(projectId)}/${architectureId}`)).data,
+    enabled: !!(projectId && architectureId),
+  });
+  return withSwrQueryCompat(query);
 }
 
-// Create Architecture
 export function useCreateArchitecture(projectId: string) {
-  return useSWRMutation(
-    BASE_URL(projectId),
-    (url: string, { arg }: { arg: ArchitectureCreate }) => 
-      api.post(url, arg).then(res => res.data as ApiResponse<Architecture>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (arg: ArchitectureCreate) =>
+      (await api.post(BASE_URL(projectId), arg)).data as ApiResponse<Architecture>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architectures', projectId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Update Architecture
 export function useUpdateArchitecture(projectId: string, architectureId: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}`,
-    (url: string, { arg }: { arg: ArchitectureUpdate }) => 
-      api.put(url, arg).then(res => res.data as ApiResponse<Architecture>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (arg: ArchitectureUpdate) =>
+      (await api.put(`${BASE_URL(projectId)}/${architectureId}`, arg)).data as ApiResponse<Architecture>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architectures', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Delete Architecture
 export function useDeleteArchitecture(projectId: string) {
-  return useSWRMutation(
-    BASE_URL(projectId),
-    (url: string, { arg }: { arg: string }) => 
-      api.delete(`${url}/${arg}`).then(res => res.data)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (arg: string) => (await api.delete(`${BASE_URL(projectId)}/${arg}`)).data,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architectures', projectId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Get Tech Stack
 export function useArchitectureStack(projectId: string, architectureId: string | null) {
-  return useSWR<ApiResponse<ArchitectureStack>>(
-    projectId && architectureId ? `${BASE_URL(projectId)}/${architectureId}/stack` : null,
-    (url: string) => api.get(url).then(res => res.data),
-    { shouldRetryOnError: false } // Don't retry on 404 (no stack generated yet)
-  );
+  const query = useQuery<ApiResponse<ArchitectureStack>>({
+    queryKey: ['module6-architecture-stack', projectId, architectureId],
+    queryFn: async () => (await api.get(`${BASE_URL(projectId)}/${architectureId}/stack`)).data,
+    enabled: !!(projectId && architectureId),
+    retry: false,
+  });
+  return withSwrQueryCompat(query);
 }
 
-// Generate Tech Stack
 export function useGenerateArchitectureStack(projectId: string, architectureId: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}/stack/generate`,
-    (url: string, { arg }: { arg: ArchitectureStackInput }) => 
-      api.post(url, arg).then(res => res.data as ApiResponse<ArchitectureStack>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (arg: ArchitectureStackInput) =>
+      (await api.post(`${BASE_URL(projectId)}/${architectureId}/stack/generate`, arg)).data as ApiResponse<ArchitectureStack>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture-stack', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Get DB Schema
 export function useArchitectureSchema(projectId: string, architectureId: string | null) {
-  return useSWR<ApiResponse<ArchitectureSchema>>(
-    projectId && architectureId ? `${BASE_URL(projectId)}/${architectureId}/schema` : null,
-    (url: string) => api.get(url).then(res => res.data),
-    { shouldRetryOnError: false } // Don't retry on 404 (no schema generated yet)
-  );
+  const query = useQuery<ApiResponse<ArchitectureSchema>>({
+    queryKey: ['module6-architecture-schema', projectId, architectureId],
+    queryFn: async () => (await api.get(`${BASE_URL(projectId)}/${architectureId}/schema`)).data,
+    enabled: !!(projectId && architectureId),
+    retry: false,
+  });
+  return withSwrQueryCompat(query);
 }
 
-// Generate DB Schema
 export function useGenerateArchitectureSchema(projectId: string, architectureId: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}/schema/generate`,
-    (url: string, { arg }: { arg: ArchitectureSchemaInput }) => 
-      api.post(url, arg).then(res => res.data as ApiResponse<ArchitectureSchema>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (arg: ArchitectureSchemaInput) =>
+      (await api.post(`${BASE_URL(projectId)}/${architectureId}/schema/generate`, arg)).data as ApiResponse<ArchitectureSchema>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture-schema', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Update DB Schema
 export function useUpdateArchitectureSchema(projectId: string, architectureId: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}/schema`,
-    (url: string, { arg }: { arg: ArchitectureSchemaUpdateInput }) => 
-      api.put(url, arg).then(res => res.data as ApiResponse<ArchitectureSchema>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (arg: ArchitectureSchemaUpdateInput) =>
+      (await api.put(`${BASE_URL(projectId)}/${architectureId}/schema`, arg)).data as ApiResponse<ArchitectureSchema>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture-schema', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Get ER Diagram
 export function useArchitectureERDiagram(projectId: string, architectureId: string | null) {
-  return useSWR<ApiResponse<ArchitectureERDiagram>>(
-    projectId && architectureId ? `${BASE_URL(projectId)}/${architectureId}/er-diagram` : null,
-    (url: string) => api.get(url).then(res => res.data),
-    { shouldRetryOnError: false } // Don't retry on 404
-  );
+  const query = useQuery<ApiResponse<ArchitectureERDiagram>>({
+    queryKey: ['module6-architecture-er', projectId, architectureId],
+    queryFn: async () => (await api.get(`${BASE_URL(projectId)}/${architectureId}/er-diagram`)).data,
+    enabled: !!(projectId && architectureId),
+    retry: false,
+  });
+  return withSwrQueryCompat(query);
 }
 
-// Generate ER Diagram
 export function useGenerateArchitectureERDiagram(projectId: string, architectureId: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}/er-diagram/generate`,
-    (url: string) => 
-      api.post(url).then(res => res.data as ApiResponse<ArchitectureERDiagram>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async () =>
+      (await api.post(`${BASE_URL(projectId)}/${architectureId}/er-diagram/generate`)).data as ApiResponse<ArchitectureERDiagram>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture-er', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Get API Spec
 export function useArchitectureApiSpec(projectId: string, architectureId: string | null) {
-  return useSWR<ApiResponse<ArchitectureApiSpec>>(
-    projectId && architectureId ? `${BASE_URL(projectId)}/${architectureId}/api-spec` : null,
-    (url: string) => api.get(url).then(res => res.data),
-    { shouldRetryOnError: false } // Don't retry on 404
-  );
+  const query = useQuery<ApiResponse<ArchitectureApiSpec>>({
+    queryKey: ['module6-architecture-api-spec', projectId, architectureId],
+    queryFn: async () => (await api.get(`${BASE_URL(projectId)}/${architectureId}/api-spec`)).data,
+    enabled: !!(projectId && architectureId),
+    retry: false,
+  });
+  return withSwrQueryCompat(query);
 }
 
-// Generate API Spec
 export function useGenerateArchitectureApiSpec(projectId: string, architectureId: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}/api-spec/generate`,
-    (url: string) => 
-      api.post(url).then(res => res.data as ApiResponse<ArchitectureApiSpec>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async () =>
+      (await api.post(`${BASE_URL(projectId)}/${architectureId}/api-spec/generate`)).data as ApiResponse<ArchitectureApiSpec>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture-api-spec', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Get System Spec
 export function useArchitectureSystemSpec(projectId: string, architectureId: string | null) {
-  return useSWR<ApiResponse<ArchitectureSystemSpec>>(
-    projectId && architectureId ? `${BASE_URL(projectId)}/${architectureId}/system-spec` : null,
-    (url: string) => api.get(url).then(res => res.data),
-    { shouldRetryOnError: false } // Don't retry on 404
-  );
+  const query = useQuery<ApiResponse<ArchitectureSystemSpec>>({
+    queryKey: ['module6-architecture-system-spec', projectId, architectureId],
+    queryFn: async () => (await api.get(`${BASE_URL(projectId)}/${architectureId}/system-spec`)).data,
+    enabled: !!(projectId && architectureId),
+    retry: false,
+  });
+  return withSwrQueryCompat(query);
 }
 
-// Generate System Spec
 export function useGenerateArchitectureSystemSpec(projectId: string, architectureId: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}/system-spec/generate`,
-    (url: string) => 
-      api.post(url).then(res => res.data as ApiResponse<ArchitectureSystemSpec>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async () =>
+      (await api.post(`${BASE_URL(projectId)}/${architectureId}/system-spec/generate`)).data as ApiResponse<ArchitectureSystemSpec>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture-system-spec', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Get Infrastructure Recommendations
 export function useArchitectureInfrastructure(projectId: string, architectureId: string | null) {
-  return useSWR<ApiResponse<ArchitectureInfrastructure[]>>(
-    projectId && architectureId ? `${BASE_URL(projectId)}/${architectureId}/infrastructure` : null,
-    (url: string) => api.get(url).then(res => res.data),
-    { shouldRetryOnError: false } // Don't retry on 404
-  );
+  const query = useQuery<ApiResponse<ArchitectureInfrastructure[]>>({
+    queryKey: ['module6-architecture-infra', projectId, architectureId],
+    queryFn: async () => (await api.get(`${BASE_URL(projectId)}/${architectureId}/infrastructure`)).data,
+    enabled: !!(projectId && architectureId),
+    retry: false,
+  });
+  return withSwrQueryCompat(query);
 }
 
-// Generate Infrastructure Recommendations
 export function useGenerateArchitectureInfrastructure(projectId: string, architectureId: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}/infrastructure/generate`,
-    (url: string) => 
-      api.post(url).then(res => res.data as ApiResponse<ArchitectureInfrastructure[]>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async () =>
+      (await api.post(`${BASE_URL(projectId)}/${architectureId}/infrastructure/generate`)).data as ApiResponse<ArchitectureInfrastructure[]>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture-infra', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Override Infrastructure Service
-export function useOverrideArchitectureInfrastructure(projectId: string, architectureId: string, profile: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}/infrastructure/${profile}/override`,
-    (url: string, { arg }: { arg: { category: string, service: string, reasoning?: string } }) => 
-      api.patch(url, arg).then(res => res.data as ApiResponse<ArchitectureInfrastructure>)
-  );
+export function useOverrideArchitectureInfrastructure(
+  projectId: string,
+  architectureId: string,
+  profile: string
+) {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (arg: { category: string; service: string; reasoning?: string }) =>
+      (
+        await api.patch(`${BASE_URL(projectId)}/${architectureId}/infrastructure/${profile}/override`, arg)
+      ).data as ApiResponse<ArchitectureInfrastructure>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture-infra', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Get Architecture Reviews
 export function useArchitectureReviews(projectId: string, architectureId: string | null) {
-  return useSWR<ApiResponse<ArchitectureReview[]>>(
-    projectId && architectureId ? `${BASE_URL(projectId)}/${architectureId}/reviews` : null,
-    (url: string) => api.get(url).then(res => res.data)
-  );
+  const query = useQuery<ApiResponse<ArchitectureReview[]>>({
+    queryKey: ['module6-architecture-reviews', projectId, architectureId],
+    queryFn: async () => (await api.get(`${BASE_URL(projectId)}/${architectureId}/reviews`)).data,
+    enabled: !!(projectId && architectureId),
+  });
+  return withSwrQueryCompat(query);
 }
 
-// Generate Architecture Review
 export function useGenerateArchitectureReview(projectId: string, architectureId: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}/reviews/generate`,
-    (url: string) => 
-      api.post(url).then(res => res.data as ApiResponse<ArchitectureReview>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async () =>
+      (await api.post(`${BASE_URL(projectId)}/${architectureId}/reviews/generate`)).data as ApiResponse<ArchitectureReview>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture-reviews', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }
 
-// Get Architecture Reports
 export function useArchitectureReports(projectId: string, architectureId: string | null) {
-  return useSWR<ApiResponse<ArchitectureReport[]>>(
-    projectId && architectureId ? `${BASE_URL(projectId)}/${architectureId}/reports` : null,
-    (url: string) => api.get(url).then(res => res.data)
-  );
+  const query = useQuery<ApiResponse<ArchitectureReport[]>>({
+    queryKey: ['module6-architecture-reports', projectId, architectureId],
+    queryFn: async () => (await api.get(`${BASE_URL(projectId)}/${architectureId}/reports`)).data,
+    enabled: !!(projectId && architectureId),
+  });
+  return withSwrQueryCompat(query);
 }
 
-// Generate Architecture Report
 export function useGenerateArchitectureReport(projectId: string, architectureId: string) {
-  return useSWRMutation(
-    `${BASE_URL(projectId)}/${architectureId}/reports/generate`,
-    (url: string) => 
-      api.post(url).then(res => res.data as ApiResponse<ArchitectureReport>)
-  );
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async () =>
+      (await api.post(`${BASE_URL(projectId)}/${architectureId}/reports/generate`)).data as ApiResponse<ArchitectureReport>,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['module6-architecture-reports', projectId, architectureId] });
+    },
+  });
+  return withSwrMutationCompat(mutation);
 }

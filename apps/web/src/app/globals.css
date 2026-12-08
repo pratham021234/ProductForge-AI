@@ -3,15 +3,19 @@
 @tailwind utilities;
 
 :root {
+  --foreground: #0f172a;
+  --background: #f8fafc;
   --foreground-rgb: 15, 23, 42;
   --background-start-rgb: 248, 250, 252;
   --background-end-rgb: 255, 255, 255;
 }
 
 .dark {
+  --foreground: #f8fafc;
+  --background: #020617;
   --foreground-rgb: 248, 250, 252;
-  --background-start-rgb: 15, 23, 42;
-  --background-end-rgb: 2, 6, 23;
+  --background-start-rgb: 2, 6, 23;
+  --background-end-rgb: 15, 23, 42;
 }
 
 body {

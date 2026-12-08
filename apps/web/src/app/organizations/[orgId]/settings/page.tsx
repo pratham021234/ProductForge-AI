@@ -1,124 +1,171 @@
 'use client';
 
-import { useState } from 'react';
-import { useParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { OrgSettingsTabs } from '@/components/organizations/OrgSettingsTabs';
+import {
+  useDeleteOrganization,
+  useLeaveOrganization,
+  useOrganization,
+  useUpdateOrganization,
+} from '@/hooks/useWorkspace';
+import { useAuthStore } from '@/stores/auth';
+import { getApiErrorMessage } from '@/lib/api';
+import { toast } from 'sonner';
 
 export default function OrganizationSettingsPage() {
   const params = useParams();
-  const orgId = params?.orgId || params?.id;
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState('member');
-  const [isInviting, setIsInviting] = useState(false);
+  const router = useRouter();
+  const orgId = String(params?.orgId || '');
+  const user = useAuthStore((state) => state.user);
 
-  // Fetch Members
-  const { data: members, isLoading, refetch } = useQuery({
-    queryKey: ['members', orgId],
-    queryFn: async () => {
-      if (!orgId) return [];
-      const { data } = await api.get(`/organizations/${orgId}/members`);
-      return data;
-    },
-    enabled: !!orgId,
-  });
+  const { data: org, isLoading, error } = useOrganization(orgId);
+  const updateOrg = useUpdateOrganization(orgId);
+  const deleteOrg = useDeleteOrganization(orgId);
+  const leaveOrg = useLeaveOrganization(orgId);
 
-  const handleInvite = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!orgId) return;
-    setIsInviting(true);
-    try {
-      await api.post(`/organizations/${orgId}/invite`, { email, role });
-      setEmail('');
-      refetch();
-    } catch (err) {
-      // Handle error
-    } finally {
-      setIsInviting(false);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+
+  useEffect(() => {
+    if (org) {
+      setName(org.name || '');
+      setDescription(org.description || '');
     }
+  }, [org]);
+
+  const isOwner = Boolean(org && user && org.owner_id === user.id);
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateOrg.mutate(
+      { name: name.trim(), description: description.trim() || undefined },
+      {
+        onSuccess: () => toast.success('Organization settings saved'),
+        onError: (err) => toast.error(getApiErrorMessage(err, 'Failed to update organization')),
+      }
+    );
+  };
+
+  const handleDelete = () => {
+    deleteOrg.mutate(undefined, {
+      onSuccess: () => {
+        toast.success('Organization deleted');
+        router.replace('/organizations');
+      },
+      onError: (err) => toast.error(getApiErrorMessage(err, 'Unable to delete organization')),
+    });
+  };
+
+  const handleLeave = () => {
+    leaveOrg.mutate(undefined, {
+      onSuccess: () => {
+        toast.success('Left organization');
+        router.replace('/organizations');
+      },
+      onError: (err) => toast.error(getApiErrorMessage(err, 'Unable to leave organization')),
+    });
   };
 
   return (
-    <div className="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-10">
-      <div>
-        <h2 className="text-2xl font-bold leading-7 text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">
-          Organization Settings
-        </h2>
-      </div>
+    <div className="space-y-8 max-w-4xl">
+      <OrgSettingsTabs orgId={orgId} />
 
-      <div className="bg-white shadow rounded-lg p-6">
-        <h3 className="text-lg font-medium leading-6 text-gray-900 mb-4">Invite Member</h3>
-        <form onSubmit={handleInvite} className="flex gap-4 items-end">
-          <div className="flex-1">
-            <label htmlFor="email" className="block text-sm font-medium leading-6 text-gray-900">Email Address</label>
-            <input
-              type="email"
-              id="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="mt-2 block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 sm:text-sm sm:leading-6"
-            />
-          </div>
-          <div>
-            <label htmlFor="role" className="block text-sm font-medium leading-6 text-gray-900">Role</label>
-            <select
-              id="role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="mt-2 block w-full rounded-md border-0 py-1.5 pl-3 pr-10 text-gray-900 ring-1 ring-inset ring-gray-300 sm:text-sm sm:leading-6"
-            >
-              <option value="member">Member</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-          <button
-            type="submit"
-            disabled={isInviting}
-            className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50"
+      {isLoading ? (
+        <p className="text-sm text-slate-500">Loading organization details...</p>
+      ) : error ? (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-900 p-4 text-xs text-rose-700 dark:text-rose-300">
+          {getApiErrorMessage(error, 'Unable to load organization settings.')}
+        </div>
+      ) : (
+        <div className="space-y-8">
+          <form
+            onSubmit={handleSave}
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-5"
           >
-            {isInviting ? 'Sending...' : 'Send Invite'}
-          </button>
-        </form>
-      </div>
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">General Profile</h2>
+              <Link
+                href={`/organizations/${orgId}/settings/members`}
+                className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                Manage members &rarr;
+              </Link>
+            </div>
 
-      <div className="bg-white shadow rounded-lg overflow-hidden">
-        <div className="px-4 py-5 sm:px-6">
-          <h3 className="text-lg font-medium leading-6 text-gray-900">Members</h3>
+            <div>
+              <label htmlFor="org_name" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Organization Name
+              </label>
+              <input
+                id="org_name"
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="mt-1.5 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="org_desc" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Description
+              </label>
+              <textarea
+                id="org_desc"
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="mt-1.5 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={updateOrg.isPending}
+                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {updateOrg.isPending ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+
+          <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-900 p-6 space-y-4">
+            <h2 className="text-base font-semibold text-rose-600 dark:text-rose-400">Danger Zone</h2>
+            {isOwner ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  Delete this organization and all projects scoped under it.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={deleteOrg.isPending}
+                  className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-medium text-white hover:bg-rose-500 disabled:opacity-50 shrink-0"
+                >
+                  {deleteOrg.isPending ? 'Deleting...' : 'Delete Organization'}
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  Leave this organization workspace.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleLeave}
+                  disabled={leaveOrg.isPending}
+                  className="rounded-lg border border-rose-300 dark:border-rose-800 px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 shrink-0"
+                >
+                  {leaveOrg.isPending ? 'Leaving...' : 'Leave Organization'}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-        <div className="border-t border-gray-200">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
-                <th scope="col" className="relative px-6 py-3"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {isLoading ? (
-                <tr><td colSpan={4} className="px-6 py-4 text-center text-sm text-gray-500">Loading members...</td></tr>
-              ) : members?.map((member: any) => (
-                <tr key={member.id}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{member.user_id}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    <span className="inline-flex items-center rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20 uppercase">
-                      {member.role}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(member.joined_at).toLocaleDateString()}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    {member.role !== 'owner' && (
-                      <button className="text-red-600 hover:text-red-900">Remove</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
